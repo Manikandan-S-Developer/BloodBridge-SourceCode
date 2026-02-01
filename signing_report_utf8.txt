@@ -1,0 +1,30 @@
+﻿Starting a Gradle Daemon, 2 incompatible and 7 stopped Daemons could not be reused, use --status for details
+
+> Task :app:signingReport
+Variant: debug
+Config: debug
+Store: C:\Users\manik\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: C6:98:BC:0D:A8:9B:BA:2C:F5:60:0D:08:D7:ED:60:D6
+SHA1: 83:E1:07:CE:DC:72:58:4F:F9:2E:90:57:06:77:01:83:29:49:C4:9B
+SHA-256: E6:53:7F:25:5F:6C:C0:99:25:68:3E:1F:73:2D:AB:93:C9:67:F4:1B:04:05:22:C1:92:85:AF:EF:65:BB:E3:90
+Valid until: Tuesday, 2 December 2053
+----------
+Variant: release
+Config: null
+Store: null
+Alias: null
+----------
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\manik\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: C6:98:BC:0D:A8:9B:BA:2C:F5:60:0D:08:D7:ED:60:D6
+SHA1: 83:E1:07:CE:DC:72:58:4F:F9:2E:90:57:06:77:01:83:29:49:C4:9B
+SHA-256: E6:53:7F:25:5F:6C:C0:99:25:68:3E:1F:73:2D:AB:93:C9:67:F4:1B:04:05:22:C1:92:85:AF:EF:65:BB:E3:90
+Valid until: Tuesday, 2 December 2053
+----------
+
+BUILD SUCCESSFUL in 13s
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

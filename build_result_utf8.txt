@@ -1,0 +1,69 @@
+﻿> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResources
+> Task :app:processDebugGoogleServices FAILED
+./gradlew : 
+At line:1 char:1
++ ./gradlew 
+:app:compileDebugKotlin > 
+build_result.txt 2>&1
++ ~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~
+    + CategoryInfo        
+      : NotSpecified: (:  
+  String) [], RemoteExc   
+ eption
+    + FullyQualifiedError 
+   Id : NativeCommandErr  
+  or
+ 
+FAILURE: Build failed 
+with an exception.
+
+* What went wrong:
+Execution failed for task 
+':app:processDebugGoogleSe
+rvices'.
+> File 
+google-services.json is 
+missing. 
+  The Google Services 
+Plugin cannot function 
+without it. 
+  Searched locations: C:\U
+sers\manik\AndroidStudioPr
+ojects\BloodBridge\app\src
+\debug\google-services.jso
+n, C:\Users\manik\AndroidS
+tudioProjects\BloodBridge\
+app\src\debug\google-servi
+ces.json, C:\Users\manik\A
+ndroidStudioProjects\Blood
+Bridge\app\src\google-serv
+ices.json, C:\Users\manik\
+AndroidStudioProjects\Bloo
+dBridge\app\src\debug\goog
+le-services.json, C:\Users
+\manik\AndroidStudioProjec
+ts\BloodBridge\app\src\Deb
+ug\google-services.json, C
+:\Users\manik\AndroidStudi
+oProjects\BloodBridge\app\
+google-services.json
+
+* Try:
+> Run with --stacktrace 
+option to get the stack 
+trace.
+> Run with --info or 
+--debug option to get 
+more log output.
+> Run with --scan to 
+generate a Build Scan 
+(Powered by Develocity).
+> Get more help at 
+https://help.gradle.org.
+
+BUILD FAILED in 21s
+2 actionable tasks: 2 executed
