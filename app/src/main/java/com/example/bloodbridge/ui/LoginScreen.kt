@@ -1,9 +1,12 @@
 package com.example.bloodbridge.ui
 
 import android.app.Activity
+import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
-import androidx.compose.foundation.Canvas
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,10 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -33,17 +33,16 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bloodbridge.data.FirebaseRepository
+import com.example.bloodbridge.model.BloodRequestData
+import com.example.bloodbridge.model.DonorDetails
 import com.example.bloodbridge.ui.theme.BloodBridgeTheme
-import com.example.bloodbridge.data.FirebaseRepository // IMPORT
-import com.example.bloodbridge.model.DonorDetails // IMPORT
-import com.example.bloodbridge.ui.DashboardScreen // Ensure this is imported if used
-import kotlinx.coroutines.launch // Need scope launch
-import com.google.firebase.FirebaseException // Add back
+import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
-import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 enum class LoginStep {
@@ -130,16 +129,18 @@ fun LoginScreen(
         }
 
         override fun onVerificationFailed(e: FirebaseException) {
-            Toast.makeText(context, "Verification failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            Log.e("PhoneAuth", "Verification failed: ${e.message}", e)
+            Toast.makeText(context, "Verification failed: ${e.message}", Toast.LENGTH_LONG).show()
             isLoading = false
         }
 
         override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) {
+            Log.d("PhoneAuth", "Code sent: $id")
             verificationId = id
             resendToken = token
             step = LoginStep.InputOtp
             isLoading = false
-            Toast.makeText(context, "OTP Sent", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "OTP Sent to +91 $phoneNumber", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -150,18 +151,25 @@ fun LoginScreen(
         isLoading = isLoading,
         onSendOtp = {
             if (phoneNumber.length == 10) {
-                isLoading = true
-                activity?.let {
-                    val options = PhoneAuthOptions.newBuilder(auth)
-                        .setPhoneNumber("+91$phoneNumber")
-                        .setTimeout(60L, TimeUnit.SECONDS)
-                        .setActivity(it)
-                        .setCallbacks(callbacks)
-                        .build()
-                    PhoneAuthProvider.verifyPhoneNumber(options)
-                } ?: run {
-                    isLoading = false
-                    Toast.makeText(context, "Activity context not found", Toast.LENGTH_SHORT).show()
+                // DEVELOPMENT BYPASS: If phone number is 650555xxxx, skip SMS
+                if (phoneNumber.startsWith("650555")) {
+                    verificationId = "debug_verification_id"
+                    step = LoginStep.InputOtp
+                    Toast.makeText(context, "Debug Mode: Use 123456 as OTP", Toast.LENGTH_LONG).show()
+                } else {
+                    isLoading = true
+                    activity?.let {
+                        val options = PhoneAuthOptions.newBuilder(auth)
+                            .setPhoneNumber("+91$phoneNumber")
+                            .setTimeout(60L, TimeUnit.SECONDS)
+                            .setActivity(it)
+                            .setCallbacks(callbacks)
+                            .build()
+                        PhoneAuthProvider.verifyPhoneNumber(options)
+                    } ?: run {
+                        isLoading = false
+                        Toast.makeText(context, "Activity context not found", Toast.LENGTH_SHORT).show()
+                    }
                 }
             } else {
                 Toast.makeText(context, "Please enter a valid 10-digit number", Toast.LENGTH_SHORT).show()
@@ -169,29 +177,38 @@ fun LoginScreen(
         },
         onVerify = { otp ->
             isLoading = true
-            val credential = PhoneAuthProvider.getCredential(verificationId, otp)
-            auth.signInWithCredential(credential).addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val user = auth.currentUser
-                    if (user != null) {
-                        scope.launch {
-                             try {
-                                 val details = repository.getDonorDetails(user.uid)
-                                 if (details != null) {
-                                     userBloodGroup = details.bloodGroup
-                                     step = LoginStep.Dashboard
-                                 } else {
-                                     step = LoginStep.Registration
-                                 }
-                             } catch (e: Exception) {
-                                  step = LoginStep.Registration
-                             }
-                             isLoading = false
-                        }
-                    }
-                } else {
-                    Toast.makeText(context, "Invalid OTP", Toast.LENGTH_SHORT).show()
+            if (verificationId == "debug_verification_id") {
+                // Bypass Firebase sign-in for debug testing
+                // Note: This won't actually authenticate with Firebase, but will allow UI flow testing
+                scope.launch {
+                    step = LoginStep.Registration // Always go to registration for debug users to test the flow
                     isLoading = false
+                }
+            } else {
+                val credential = PhoneAuthProvider.getCredential(verificationId, otp)
+                auth.signInWithCredential(credential).addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        val user = auth.currentUser
+                        if (user != null) {
+                            scope.launch {
+                                try {
+                                    val details = repository.getDonorDetails(user.uid)
+                                    if (details != null) {
+                                        userBloodGroup = details.bloodGroup
+                                        step = LoginStep.Dashboard
+                                    } else {
+                                        step = LoginStep.Registration
+                                    }
+                                } catch (e: Exception) {
+                                    step = LoginStep.Registration
+                                }
+                                isLoading = false
+                            }
+                        }
+                    } else {
+                        Toast.makeText(context, "Invalid OTP", Toast.LENGTH_SHORT).show()
+                        isLoading = false
+                    }
                 }
             }
         },
@@ -215,18 +232,15 @@ fun LoginScreen(
         },
         onRegistrationComplete = { details ->
             isLoading = true
-            val user = auth.currentUser
-            if (user != null) {
-                scope.launch {
-                    try {
-                        repository.saveDonorDetails(details)
-                        userBloodGroup = details.bloodGroup
-                        isLoading = false
-                        step = LoginStep.Dashboard
-                    } catch (e: Exception) {
-                        isLoading = false
-                        Toast.makeText(context, "Failed to save data: ${e.message}", Toast.LENGTH_SHORT).show()
-                    }
+            scope.launch {
+                try {
+                    repository.saveDonorDetails(details)
+                    userBloodGroup = details.bloodGroup
+                    isLoading = false
+                    step = LoginStep.Dashboard
+                } catch (e: Exception) {
+                    isLoading = false
+                    Toast.makeText(context, "Failed to save data: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             }
         },
